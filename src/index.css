@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #0b0a08;
+    /* Lenis takes over scroll physics; native smooth scroll would fight it */
+    scroll-behavior: auto;
+  }
+
+  body {
+    @apply bg-ash-950 text-bone-300 font-body antialiased;
+    overscroll-behavior: none;
+  }
+
+  ::selection {
+    @apply bg-ember-600 text-ash-950;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e8b65a;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] tracking-widest2 uppercase text-ember-500;
+  }
+
+  .rule {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-cinder-500 to-transparent;
+  }
+}
+
+/* Marquee (rolling gallery) — seamless loop: the track holds two identical
+   copies of the card list, so translating exactly -50%/+50% tiles forever. */
+@keyframes marquee-left {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes marquee-right {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.animate-marquee-left {
+  animation: marquee-left 1200s linear infinite;
+}
+.animate-marquee-right {
+  animation: marquee-right 1200s linear infinite;
+}
+
+/* Lenis smooth-scroll requires the html/body to allow it to drive scroll */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Marquee keeps its inline pace regardless of the OS flag. */
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation-iteration-count: infinite !important;
+  }
+}
