@@ -18,9 +18,13 @@ const WINDOWS = {
   ch3: [0.64, 0.71, 1, 1] as const,
 };
 
-// Progress at which the looping finale video dissolves over the scrubbed
-// hero video (just before Chapter III fades in), with hysteresis so
-// wiggling around the boundary doesn't flicker the swap.
+// Progress thresholds for the looping finale video (clip 2) handover.
+// ARM: clip 2 starts rolling invisibly so its decoder is warm before the
+// dissolve — calling play() exactly when the fade begins stalls the first
+// frames mid-crossfade. ON: dissolve begins. OFF: below this (with
+// hysteresis so wiggling around the boundary doesn't flicker) clip 2 pauses
+// and resets, revealing the live scrub again.
+const VIDEO2_ARM = 0.54;
 const VIDEO2_ON = 0.6;
 const VIDEO2_OFF = 0.5;
 const CROSSFADE_S = 1.4;
@@ -75,29 +79,35 @@ export default function ScrollHero() {
 
     const circumference = 2 * Math.PI * 15.5;
 
-    // Handover: clip 2 dissolves IN OVER clip 1 while clip 1 keeps moving
+    // Handover: clip 2 is armed early (playing invisibly so its decoder is
+    // warm), then dissolves IN OVER clip 1 while clip 1 keeps moving
     // underneath (still scrubbed by the scroll). Nothing ever freezes or
-    // cuts — the two blend as one continuous shot. Scrolling back above
-    // VIDEO2_OFF simply dissolves clip 2 away, revealing the live scrub.
-    let video2Active = false;
+    // cuts — the two blend as one continuous shot. Scrolling back below
+    // VIDEO2_OFF pauses and resets clip 2, revealing the live scrub.
+    let video2State: 'idle' | 'armed' | 'active' = 'idle';
     const updateVideoSwap = (progress: number) => {
-      if (!video2Active && progress >= VIDEO2_ON) {
-        video2Active = true;
+      if (video2State === 'idle' && progress >= VIDEO2_ARM && video2.readyState >= 2) {
+        // Arm: roll invisibly ahead of the dissolve so playback is already
+        // smooth when the fade starts. Waits for enough decoded data
+        // (readyState) so the fade never stalls on a cold decoder.
+        video2State = 'armed';
         video2.currentTime = 0;
         video2.play().catch(() => {});
+      } else if (video2State === 'armed' && progress >= VIDEO2_ON) {
+        video2State = 'active';
         gsap.to(video2, {
           opacity: 1,
           duration: CROSSFADE_S,
-          ease: 'power1.inOut',
+          ease: 'power2.inOut',
           overwrite: true,
         });
-      } else if (video2Active && progress <= VIDEO2_OFF) {
-        video2Active = false;
+      } else if (video2State !== 'idle' && progress <= VIDEO2_OFF) {
+        video2State = 'idle';
         video2.pause();
         gsap.to(video2, {
           opacity: 0,
           duration: CROSSFADE_S * 0.6,
-          ease: 'power1.inOut',
+          ease: 'power2.inOut',
           overwrite: true,
         });
       }

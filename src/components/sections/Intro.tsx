@@ -9,10 +9,14 @@ export default function Intro() {
   useEffect(() => {
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ delay: 0.15, defaults: { ease: 'power3.out' } });
-      tl.from('.intro-eyebrow', { opacity: 0, y: 12, duration: 0.6 })
-        .from('.intro-title span', { opacity: 0, y: 40, stagger: 0.08, duration: 0.9 }, '-=0.3')
-        .from('.intro-sub', { opacity: 0, y: 16, duration: 0.7 }, '-=0.5')
-        .from('.intro-scroll', { opacity: 0, duration: 0.8 }, '-=0.3');
+      // fromTo (bukan from): nilai akhir dieksplisitkan agar tidak bergantung
+      // pada kapan GSAP merekam nilai elemen — .from() dalam timeline bisa
+      // merekam opacity 0 (state awalnya sendiri) dan menganimasikan 0 → 0,
+      // sehingga seluruh teks intro tak pernah muncul.
+      tl.fromTo('.intro-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6 })
+        .fromTo('.intro-title span', { opacity: 0, y: 40 }, { opacity: 1, y: 0, stagger: 0.08, duration: 0.9 }, '-=0.3')
+        .fromTo('.intro-sub', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
+        .fromTo('.intro-scroll', { opacity: 0 }, { opacity: 1, duration: 0.8 }, '-=0.3');
     }, rootRef);
 
     return () => ctx.revert();
@@ -31,11 +35,6 @@ export default function Intro() {
             'radial-gradient(ellipse at 50% 55%, rgba(198,83,30,0.16), transparent 60%)',
         }}
       />
-
-      <div className="intro-eyebrow eyebrow mb-6 flex items-center gap-2">
-        <EmberRingIcon className="h-4 w-4" />
-        An Interactive Infographic
-      </div>
 
       <h1 className="intro-title px-6 font-display text-6xl font-black uppercase leading-[0.95] tracking-wide text-bone-200 sm:text-7xl md:text-8xl">
         <span className="block">Dark Souls</span>
